@@ -318,21 +318,29 @@ function INFO(
       throw new Error('path must start with moveto');
     }
 
-    const result = f(command, prevXAbs, prevYAbs, pathStartXAbs, pathStartYAbs);
+    // f may change the command in place, so read its end point first
+    const isMoveTo = command.type & SVGPathData.MOVE_TO;
+    let nextXAbs = prevXAbs;
+    let nextYAbs = prevYAbs;
 
     if (command.type & SVGPathData.CLOSE_PATH) {
-      prevXAbs = pathStartXAbs;
-      prevYAbs = pathStartYAbs;
+      nextXAbs = pathStartXAbs;
+      nextYAbs = pathStartYAbs;
     }
 
     if ('x' in command && 'undefined' !== typeof command.x) {
-      prevXAbs = command.relative ? prevXAbs + command.x : command.x;
+      nextXAbs = command.relative ? prevXAbs + command.x : command.x;
     }
     if ('y' in command && 'undefined' !== typeof command.y) {
-      prevYAbs = command.relative ? prevYAbs + command.y : command.y;
+      nextYAbs = command.relative ? prevYAbs + command.y : command.y;
     }
 
-    if (command.type & SVGPathData.MOVE_TO) {
+    const result = f(command, prevXAbs, prevYAbs, pathStartXAbs, pathStartYAbs);
+
+    prevXAbs = nextXAbs;
+    prevYAbs = nextYAbs;
+
+    if (isMoveTo) {
       pathStartXAbs = prevXAbs;
       pathStartYAbs = prevYAbs;
     }
